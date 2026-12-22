@@ -20,10 +20,10 @@ Held-out test items that no arm trained on. Final recipe, 4000 task steps, fresh
 | LoRA rank 128 (90M) | 50.0 +-0.9 | 69.4 +-0.3 | 79.1 +-0.9 |
 | full fine-tune of the base (1.24B) | 51.1 +-0.3 | 69.5 +-0.6 | 78.5 +-0.8 |
 
-The graft beats full fine-tuning by 8.5 MMLU points, 15.8 ARC-C points, and 8.6 OBQA points. The smallest margin in
-any single seed pair is 7.5 MMLU points, against a seed spread under 1 point. The scrambled donor, which has the same
-spectrum and no knowledge, scores like the identity control, so the gain comes from what the donor slice knows. The graft
-closes 57 percent of the MMLU gap between base and donor (44.6 to 70.8), and 90 percent on ARC-C (55.3 to 88.8). On OBQA the graft (87.1) is above the donor alone (85.8) in the mean of three seeds.
+I subtracted the full fine-tune score from the graft score within each seed before rounding. The mean differences were 8.42 MMLU points, 15.82 ARC-C points and 8.67 OBQA points. On MMLU the paired differences ranged from 7.40 to 9.50 points. The [comparison script](../scripts/compare_graft.py) reads the [final runs](../results/wi_xfam/rows/). Subtracting the two displayed MMLU means gives 8.5 because each was rounded separately.
+
+The scrambled branch has the same parameter count as the graft but scores about the same as the identity control. On OpenBookQA, the graft scored 87.1% and the donor alone scored 85.8%.
+
 With the graft switched off at test time the same model falls back to 45 to 46 MMLU, so the gain runs through the seam.
 
 The full per-seed table with params, trainable counts, tokens, GPU hours, and decode speed is in
