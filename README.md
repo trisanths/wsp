@@ -1,4 +1,7 @@
-![Sapien — model grafting across families](docs/img/cover.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/banner-dark.png">
+  <img src="docs/img/banner-light.png" width="100%" alt="Sapien assembles a model from components of several pretrained donors.">
+</picture>
 
 # Building language models from pretrained components
 
@@ -90,19 +93,10 @@ Open [Studio locally](http://127.0.0.1:8765/) and try the coding request. The pr
 
 The mining pipeline and the compiler answer different questions. Removing a component measures how much its **original model depends on it**. A transplant experiment measures how much a **different model can use it**. The second claim requires its own controls.
 
-```mermaid
-flowchart TD
-    D["Donor models"] --> A["Ablate candidate components"]
-    A --> L["Parts library"]
-    R["Skill request and limits"] --> P["Planner"]
-    L --> P
-    P --> G["Attach a donor branch"]
-    P --> S["Remove low-ranked experts"]
-    G --> H["Train connectors and host adapters"]
-    S --> E["Evaluate against controls"]
-    H --> E
-    E -. "Refine placement or budget" .-> P
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/compiler-flow-dark.svg">
+  <img src="docs/img/compiler-flow.svg" width="100%" alt="Mining and ablation produce a library. The compiler selects a graft or pruning plan and tests it against controls.">
+</picture>
 
 ### Finding parts
 
@@ -130,15 +124,10 @@ The [planner](wsp/auto.py) checks model compatibility, capacity and budget. The 
 
 [Llama-3.2-1B and Qwen2.5-7B](docs/write_in_xfam.md) split the same text into different tokens. Their hidden states also have different widths. Sapien pairs positions by character end offsets during alignment. During generation, Llama tokenizes the prompt and produces the output distribution.
 
-```mermaid
-flowchart LR
-    A["Llama layer 7"] --> B["Encoder<br/>2048 to 3584"]
-    B --> C["Frozen Qwen<br/>layers 4–20"]
-    C --> D["Decoder and<br/>per-token gate"]
-    A --> E["Residual sum"]
-    D --> E
-    E --> F["Remaining<br/>Llama layers"]
-```
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/branch-flow-dark.svg">
+  <img src="docs/img/branch-flow.svg" width="100%" alt="The Llama layer 7 state passes through a width adapter, 17 frozen Qwen layers and a gated projection back into Llama.">
+</picture>
 
 The encoder learns to present Llama states to the Qwen layers. The decoder maps the branch output back to Llama's width. A learned gate controls the size of the update at each token. The connectors and a rank-16 LoRA on the host account for **26.49 million trainable parameters**. The frozen branch adds about 3.97 billion parameters to the inference path.
 
@@ -146,7 +135,10 @@ The encoder learns to present Llama states to the Qwen layers. The decoder maps 
 
 Each run used 4,600 optimizer steps. The graft used 600 for alignment and 4,000 for task training. The full fine-tune spent all 4,600 on the task. The comparison matches the training pool and step count. The arms differ in compute and task-token exposure.
 
-![MMLU by seed. The graft scores 58.85–60.40% and every control scores below 52%.](docs/img/graft-seeds.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/graft-seeds-dark.svg">
+  <img src="docs/img/graft-seeds.svg" width="100%" alt="MMLU by seed. The graft scores 58.85–60.40% and every control scores below 52%.">
+</picture>
 
 | Training condition | MMLU, mean ± SD | ARC-Challenge | OpenBookQA | Params/token |
 |---|---:|---:|---:|---:|
@@ -183,7 +175,10 @@ The experiments have yet to establish an advantage over the strongest standalone
 
 The [coding request](demo/requests/code_half_memory.json) puts a 16.1B ceiling on total parameters while preserving code generation. For each layer, Sapien ranks experts by how often and how strongly the router uses them on code, weighted by their contribution to the output. It retains the highest-ranked experts in that layer. A short recovery training pass is optional.
 
-![Expert selection and removal in Qwen3-30B-A3B](docs/img/shrink-flow.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/shrink-flow-dark.svg">
+  <img src="docs/img/shrink-flow.svg" width="100%" alt="Expert selection and removal in Qwen3-30B-A3B">
+</picture>
 
 | Qwen3-30B-A3B configuration | Total params | HumanEval | MBPP | MMLU |
 |---|---:|---:|---:|---:|
@@ -230,9 +225,3 @@ For a deployment decision, compare the [dense Qwen2.5-Coder-7B run](results/serv
 | Compilation | [Compiler](wsp/compiler.py) · [Graft stage](wsp/pgraft_stage.py) · [Model construction](docs/write_in_compiler.md) |
 | Agents and interface | [Swarm](wsp/swarm/) · [Composer](composer/) · [Studio](studio/) |
 | Verification | [Evaluation harness](wsp_eval/) · [Saved results](results/) · [Tests](tests/) · [Benchmark script](scripts/compare_graft.py) |
-
-## Contributors and attribution
-
-Built at the SF AI Research Hackathon in San Francisco. **Trisanth** led the research and built the compiler, **Hanav** built the mining pipeline, **Arjun** developed the swarm environment, and **Rex** built the evaluations and Exa and past.dev integrations and ran mining on Qwen, Gemma and Phi.
-
-The [project report](PROJECT.md) covers the original experiments and [infrastructure](PROJECT.md#sponsor-challenges). Deletion Tuning mask code comes from agentic-learning-ai-lab/deleting-weights under MIT. Each mined part retains its source model's license, recorded in its library profile.
