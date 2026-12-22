@@ -59,7 +59,7 @@ Sapien turns a plain-language request ("a coding model at half the memory", "a 2
 <td width="50%"><img src="docs/img/fig-leaderboard.png" alt="Leaderboard against controls"><br><sub>Every build ranked against the controls</sub></td>
 </tr></table>
 
-The output is one standard model that loads in Hugging Face Transformers and serves on vLLM.
+The pruned checkpoint serves on vLLM. Cross-family grafts use the [parallel branch runtime](wsp/pgraft.py).
 
 ## Architecture
 
@@ -186,12 +186,12 @@ Qwen3-30B-A3B has 128 experts in each layer. Each layer keeps its top N experts 
 
 Half the experts keep HumanEval within 4 points with no training, while MMLU falls 33 points: the other skills leave with the deleted experts. Random experts of the same count lose code entirely, so the choice of experts carries the skill.
 
-Served on vLLM 0.32 on one H200, the 64-expert model halves weight memory, solves 145 of the 148 HumanEval items the full model solves, and decodes 21% faster at batch 32:
+On one H200 running vLLM 0.32, the 64-expert model solved 145 of 164 HumanEval items. The full model solved 148. The [original](results/serve_full_30b.json) and [pruned](results/serve_slim_64.json) runs show 47.5% less weight storage on disk and 21.5% higher aggregate decode throughput at batch 32. [Peak GPU allocation](README.md#serving-the-64-expert-checkpoint) remained near 126 GiB in both runs.
 
-| Model | vLLM weight memory | HumanEval (164) | Decode tok/s, batch 1 / 32 |
-|---|---|---|---|
-| Full Qwen3-30B-A3B | 56.93 GiB | 90.2 | 259 / 2486 |
-| Keep 64 experts | 29.92 GiB | 88.4 | 259 / 3021 |
+| Model | Weights on disk | [vLLM weight memory](results/README.md#demo-1-code-assistant-at-half-the-memory-2026-11-15-one-run-each-greedy) | HumanEval (164) | Decode tok/s, batch 1 / 32 |
+|---|---|---|---|---|
+| Full Qwen3-30B-A3B | 56.87 GiB | 56.93 GiB | 90.2 | 259 / 2486 |
+| Keep 64 experts | 29.86 GiB | 29.92 GiB | 88.4 | 259 / 3021 |
 
 The same ranking keeps whichever skill the request names. For a clinic ("a private assistant that answers medical questions as well as Qwen3-30B, on a smaller GPU we can keep on site") the experts are ranked on medical text. For a law firm they are ranked on legal text. No training in either case, one run each ([demo/README.md](demo/README.md)):
 
